@@ -46,6 +46,12 @@ out of the description.
   automatically.
 - **No system file named `series`,** so the library can be in Quicklisp beside
   the classic.
+- **SERIES's own tests** come with this library as they are, with more in the
+  same style, to show that it conforms to the original interface.
+  cl-power-series ports them to cl-falsify for its kernel. Colin settled this
+  split on 2026-12-31.
+- **generalized-reference** changes to ask for the class `foundation-series`,
+  so the kernel's series can be standard objects.
 
 ## M1. The package
 
@@ -119,17 +125,46 @@ out of the description.
 
 ### F2.5 SERIES's own suite
 
-- Bring in the suite, with M.I.T.'s notice in the file and beside `LICENSE`.
-- Run its 567 tests through the switch.
-- Compare the loops it generates with the original's.
+- Bring in the original test file unchanged, on the small harness that it
+  contains, with M.I.T.'s notice in the file and beside `LICENSE`.
+- Run its 567 tests through the switch on every Lisp in CI, and the same file on
+  the classic for comparison.
+- Record a cause for each test that fails with either library.
+- Report tests 389 to 405 apart. They call internal functions, so they show that
+  old code works here and say nothing about the interface.
+
+### F2.6 More tests in the same style
+
+- Write them for the original's harness, in a file of their own, numbered after
+  the original's. Each has a form and its expected values, and runs both
+  optimized and not.
+- Run each on the classic first. What the classic answers is what the test
+  expects, so the tests describe the original's behaviour. Where the classic
+  contradicts its own manual, record it and put it to Colin.
+- Cover the 12 exported names that no original test uses: `collect-ignore`,
+  `collect-product`, `collect-stream`, `scan-stream`, `gather-next`,
+  `gather-result`, `gatherlet`, `fgather-result`, `fgatherlet`,
+  `*series-expression-cache*`, `*last-series-loop*` and `*last-series-error*`.
+- Then the 8 that only one or two tests use: `collect-hash`, `collect-plist`,
+  `scan-hash`, `scan-symbols`, `series-element-type`, `indefinite-extent`,
+  `to-alter` and `*suppress-series-warnings*`.
+- Then every other exported name, with each of its documented arguments.
+- Turn every example in the original's manual into a test, about 90 of them, if
+  no test has it yet. The file keeps M.I.T.'s notice, because the examples come
+  from the manual.
+- Keep a table from each of the 84 exported names, the readers `#Z` and `#M`,
+  and the `install` options to its tests. A test checks that none is missing.
+
+*Done when* that table has no gap, and every test gives the same result on the
+classic and through the switch in SBCL.
 
 ## M3. Libraries that use SERIES
 
 ### F3.1 The three in Quicklisp
 
 - Run the tests of generalized-reference on the classic and with the switch.
-  It tells a series by its being a structure, which has to be settled there or
-  in the kernel before M6 of cl-power-series.
+  It now tells a series by its being a structure. Before M6 of cl-power-series
+  it is changed to ask for the class `foundation-series`.
 - Run those of folio2 the same way.
 - Run those of periods the same way.
 

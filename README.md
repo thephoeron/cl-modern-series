@@ -82,6 +82,7 @@ orchestrates and maintains the project.
 
 ## License
 
-MIT. See [LICENSE](LICENSE). The test suite of SERIES, which is to be run here,
-keeps its own notice from the Massachusetts Institute of Technology. That
-notice comes into the repository together with the suite.
+MIT. See [LICENSE](LICENSE). The test suite of SERIES, which is to be included
+here with more tests in its style, keeps its own notice from the Massachusetts
+Institute of Technology. That notice comes into the repository together with
+the suite.

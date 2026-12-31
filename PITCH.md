@@ -1,6 +1,6 @@
 # Pitch: CL-MODERN-SERIES — a "drop-in replacement" for SERIES that can sit beside it, on the modernized kernel
 
-Date: 2026-12-31, revised three times the same day · Status: **approved by Colin on 2026-12-31, with his name for it and with the nickname `series` as an opt-in; pitch only, no code yet; survey done: no maintained replacement for SERIES was found; its own small library, not a fold-in**
+Date: 2026-12-31, revised four times the same day · Status: **approved by Colin on 2026-12-31, with his name for it and with the nickname `series` as an opt-in; pitch only, no code yet; survey done: no maintained replacement for SERIES was found; its own small library, not a fold-in**
 Author: Claude (generated on request) · Orchestrator: "the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com>
 
 ## In short
@@ -113,7 +113,7 @@ ASDF has no smaller hook for this. Its output translations see a path and not th
 | folio2 | Yes | Loads, with the two additions to the package in part 2. All 109 tests of its three systems that use SERIES pass, as on the classic |
 | generalized-reference | Yes | 50 of its 54 tests pass. All 54 pass on the classic |
 
-The four failures have nothing to do with compiling. generalized-reference tells a series by its being a structure, and in the changed copy it is a standard object. My pick is to change generalized-reference, so that it asks for the class `foundation-series`. The other way is for the kernel to keep series objects as structures, on which generic functions can still specialize. That has to be settled before the kernel rewrites them, in M6 of CL-POWER-SERIES.
+The four failures have nothing to do with compiling. generalized-reference tells a series by its being a structure, and in the changed copy it is a standard object. So generalized-reference is to change and ask for the class `foundation-series`, before the kernel rewrites series objects in M6 of CL-POWER-SERIES. Colin settled that on 2026-12-31. The other way was for the kernel to keep them as structures, on which generic functions can still specialize.
 
 **What it can't do:**
 
@@ -170,20 +170,21 @@ The trial also met two faults of the classic: it doesn't compile on Clasp, for t
 
 ## Tests
 
-- **SERIES's own suite,** all 567 tests, through the switch, with the loops compared to the original's.
+- **SERIES's own suite,** all 567 tests as they are, through the switch and on the classic.
+- **More tests in the same style,** on the suite's own harness, to show that this library conforms to the original interface. The original suite leaves out 12 of the 84 exported names. Each added test runs on the classic first, so it states what the original does.
 - **Both load orders** and the switch, each case in an image of its own, on every Lisp in CI.
 - **The three libraries** that depend on SERIES in Quicklisp, on the classic and with the switch, with the same results expected.
 - **Exports:** exactly those of 2.2.11, no more and no fewer.
 - **Compiled files:** images with and without the switch in turn on one cache, with every way to name a dependency, bundles, and a new version of this library.
 - **The guard:** the switch in `:depends-on` and in `:defsystem-depends-on`.
 
-SERIES's suite comes with M.I.T.'s notice, which stays on it. The rest uses cl-falsify.
+SERIES's suite comes with M.I.T.'s notice, which stays on it, and on the added tests where they take examples from the original's manual. The other tests, of load orders, compiled files and the guard, use cl-falsify. CL-POWER-SERIES ports the original suite to cl-falsify, expands it for the kernel, and compares the generated loops.
 
 **Benchmark:** the speed comparison with the original is the kernel's, and this repository points to it. What is measured here is loading time.
 
 ## Licence
 
-MIT for what is written here. SERIES's test file keeps M.I.T.'s own notice, in the file and beside `LICENSE`.
+MIT for what is written here. SERIES's test file keeps M.I.T.'s own notice, in the file and beside `LICENSE`. So do the added tests that take examples from its manual.
 
 ## Premises checked
 
