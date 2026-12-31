@@ -109,7 +109,13 @@ out of the description.
 - Test it after the classic, before a system that depends on `series`, and
   before one that asks for version 2.2.11.
 - Record on each Lisp what happens when the classic's files are loaded by
-  hand.
+  hand, and which warnings it gives.
+- Try a guard against that on LispWorks, where it removes our package without
+  an error: `hcl:*packages-for-warn-on-redefinition*` for our packages, set by
+  the switch, and `hcl:*handle-existing-defpackage*`, as advice to applications.
+- Try package locks for the same purpose on the Lisps that have them.
+- Keep a guard only if it stops the classic and lets this library be loaded
+  again.
 
 ### F2.5 SERIES's own suite
 

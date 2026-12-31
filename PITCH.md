@@ -1,6 +1,6 @@
 # Pitch: CL-MODERN-SERIES — a "drop-in replacement" for SERIES that can sit beside it, on the modernized kernel
 
-Date: 2026-12-31, revised twice the same day · Status: **approved by Colin on 2026-12-31, with his name for it and with the nickname `series` as an opt-in; pitch only, no code yet; survey done: no maintained replacement for SERIES was found; its own small library, not a fold-in**
+Date: 2026-12-31, revised three times the same day · Status: **approved by Colin on 2026-12-31, with his name for it and with the nickname `series` as an opt-in; pitch only, no code yet; survey done: no maintained replacement for SERIES was found; its own small library, not a fold-in**
 Author: Claude (generated on request) · Orchestrator: "the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com>
 
 ## In short
@@ -8,7 +8,7 @@ Author: Claude (generated on request) · Orchestrator: "the Phoeron" Colin J.E. 
 - **What:** SERIES's interface on the modernized kernel, as the package `cl-modern-series`, nicknamed `modern-series`. It loads beside the classic SERIES.
 - **The switch:** a second system, `cl-modern-series/series`, gives the package the nickname `series` and tells ASDF that the system `series` is already there. An application loads it first, and all its old code runs on the new library without an edit. ASDF compiles that code again by itself, into files of its own.
 - **In Quicklisp beside the classic:** it defines no system file named `series`, so nothing has to be removed, and people can move in their own time.
-- **It works in a trial:** through the switch, all 567 of SERIES's own tests pass in SBCL, and the 477 loops they generate are the same as the original's. The switch and both load orders were tried on seven Lisps.
+- **It works in a trial:** through the switch, all 567 of SERIES's own tests pass in SBCL, and the 477 loops they generate are the same as the original's. The switch and both load orders were tried on eight Lisps, LispWorks among them.
 
 ## How this idea was chosen
 
@@ -39,7 +39,7 @@ No algebra is loaded by either.
 Loading `cl-modern-series/series` does five things:
 
 1. **It checks.** If a package `series` exists and isn't ours, it signals an error that says to start a new image. It changes nothing.
-2. **It adds the nickname** with `rename-package`, giving the package its own name again and one nickname more. The standard doesn't say outright that a package may be renamed to the name it has. It worked on all seven Lisps.
+2. **It adds the nickname** with `rename-package`, giving the package its own name again and one nickname more. The standard doesn't say outright that a package may be renamed to the name it has. It worked on all eight Lisps.
 3. **It registers the system** `series` as immutable, at version 2.2.11, so that neither ASDF nor Quicklisp loads the classic afterwards.
 4. **It keeps compiled files apart.** Whatever depends on `series`, directly or through other systems, is compiled into a folder of its own.
 5. **It guards against coming too late.** If ASDF's current plan already has the classic in it, the classic isn't loaded, and an error says what to change.
@@ -48,7 +48,7 @@ The third step has to be exactly that. In the trial, registering the system as m
 
 ## Both libraries in one image
 
-I loaded the real SERIES 2.2.11 and a stand-in for this library on seven Lisps, each case in a new image: SBCL 2.7.0, CCL 1.14, ECL 21.2.1, CMUCL 21f, CLISP 2.49.93+, ABCL 1.10.0 and Clasp 3.0.1-432, all on Linux.
+The real SERIES 2.2.11 and a stand-in for this library were loaded together on eight Lisps. Colin ran them on LispWorks 8.1.2 for Windows, with my script. I ran them on Linux, in SBCL 2.7.0, CCL 1.14, ECL 21.2.1, CMUCL 21f, CLISP 2.49.93+, ABCL 1.10.0 and Clasp 3.0.1-432. On Linux each case had an image of its own. On LispWorks these cases shared one, and the packages were deleted between them.
 
 | Case | What happens |
 |---|---|
@@ -64,13 +64,24 @@ The first four came out the same on every Lisp, with one exception that has noth
 
 | Lisp | The classic's package file | Then its code file |
 |---|---|---|
-| SBCL, CCL, CMUCL | Stops: `SERIES` is a nickname of our package | Source: stops. Compiled earlier: **overwrites our functions without a word** |
+| LispWorks | **Goes through, and our package is gone.** `SERIES` is then a package of its own | **Goes through.** The classic takes our place |
+| CCL, CMUCL | Stops: `SERIES` is a nickname of our package | Source: stops. Compiled earlier: **overwrites our functions without a word** |
+| SBCL | The same | The same, but with a warning for each redefinition |
 | ECL | **Goes through, and changes our package** | **Overwrites our functions without a word** |
 | CLISP | Stops, but **takes both nicknames from our package** first | Stops |
 | ABCL | **Goes through, and changes our package** | Stops |
 | Clasp | **Goes through, and changes our package** | Stops, as it does without us |
 
-The standard leaves this open: when a package definition is at variance with the existing package, the consequences are undefined, and a Lisp may change the package. So this library can't prevent it, and the documentation says not to do it. The opposite case is settled: a nickname that already names another package must signal an error, and it did on all seven.
+The standard leaves this open: when a package definition is at variance with the existing package, the consequences are undefined, and a Lisp may change the package. So the documentation says not to do it. The opposite case is settled: a nickname that already names another package must signal an error, and it did on all eight.
+
+**LispWorks deserves the plainest warning,** because there nothing stops. (Its code file was loaded with the permanent nickname only.) After the switch, loading the classic's package file by hand left no package `CL-MODERN-SERIES` at all. Code that names it can then no longer be read. LispWorks's manual describes this: `defpackage` on an existing package that differs warns, and changes the package to conform, unless `hcl:*handle-existing-defpackage*` says otherwise. The likely course is that it found ours by the nickname and made it the classic's, but I haven't confirmed that. My script hides warnings, so its report doesn't show whether one was given.
+
+**Two guards for LispWorks** come from its manual, and neither has been tried:
+
+- **Setting `hcl:*handle-existing-defpackage*` to signal an error.** It should stop the package file. But it holds for every package in the image, so an application may set it, and the switch shouldn't.
+- **Naming our packages in `hcl:*packages-for-warn-on-redefinition*`.** LispWorks then signals an error when their exported names are defined again. It touches only our packages, but it can't stop the package file, and it would have to be lifted while this library itself is loaded.
+
+M2 tries both, and package locks on the Lisps that have them.
 
 ### Compiled files
 
@@ -92,7 +103,7 @@ Forcing ASDF to compile the libraries again at each switch would cure one image 
 
 ASDF has no smaller hook for this. Its output translations see a path and not the system that it belongs to, so they could only move everything.
 
-**The trial.** Images with and without the switch took turns on one cache, on the same seven Lisps, with ASDF 3.1.8.8 to 3.3.7.4. The dependents were stand-ins that name `series` in nine different ways: plainly, through another system, by version, by feature, weakly, in `:defsystem-depends-on`, in `:in-order-to`, as an uninterned symbol, and through a package-inferred system. All ran right in every image, and each set was compiled once. A tenth system, which has nothing to do with SERIES, was compiled once for both. Bundles stayed apart too. With 118 systems and 590 files, all of which had to be checked, a load that compiles nothing took 0.25 seconds in place of 0.07.
+**The trial.** Images with and without the switch took turns on one cache, on the same eight Lisps, with ASDF 3.1.8.8 to 3.3.7.4. LispWorks had 3.3.7, and each image there was new. The dependents were stand-ins that name `series` in nine different ways: plainly, through another system, by version, by feature, weakly, in `:defsystem-depends-on`, in `:in-order-to`, as an uninterned symbol, and through a package-inferred system. All ran right in every image, and each set was compiled once. A tenth system, which has nothing to do with SERIES, was compiled once for both. Bundles stayed apart too. With 118 systems and 590 files, all of which had to be checked, a load that compiles nothing took 0.25 seconds in place of 0.07.
 
 **With real libraries,** in SBCL, on my changed copy of SERIES:
 
@@ -106,7 +117,7 @@ The four failures have nothing to do with compiling. generalized-reference tells
 
 **What it can't do:**
 
-- **It comes too late inside one plan.** An application whose definition lists the switch in `:depends-on` beside a library that uses SERIES gets the error of the fifth step, because ASDF plans the whole load first. Without that step, ECL and Clasp went on with the classic, without a word. The switch belongs in `:defsystem-depends-on`, which worked on all seven, or in a load of its own before.
+- **It comes too late inside one plan.** An application whose definition lists the switch in `:depends-on` beside a library that uses SERIES gets the error of the fifth step, because ASDF plans the whole load first. Without that step, LispWorks, ECL and Clasp went on with the classic and signalled no error. The switch belongs in `:defsystem-depends-on`, which worked on all eight, or in a load of its own before.
 - **Uses that nobody declared.** A system that uses `series` without naming it, or anything that does, keeps one compiled file and breaks as before.
 - **Finished programs.** An executable or an image made by ASDF keeps its one place, and ASDF doesn't make it again after a change from one SERIES to the other. Delete it first.
 - **Files loaded without ASDF,** and libraries that come compiled in a folder that can't be written to. I didn't try the second.
@@ -128,7 +139,7 @@ Until step 2, a library that says `series:` works only in images that have the s
 
 ## The alternative for the nickname
 
-**A permanent nickname** in the main package was the other design. A library would migrate by editing its system definition only. But the trial shows the price. Classic first, then ours: every Lisp stopped with an error. Ours first, then any library that still depends on the classic: SBCL, CCL, CMUCL, CLISP, ABCL and Clasp stopped, and **on ECL the classic replaced our functions without an error or a warning.** So one library that hasn't migrated would block every one that has. Colin chose the opt-in design.
+**A permanent nickname** in the main package was the other design. A library would migrate by editing its system definition only. But the trial shows the price. Classic first, then ours: every Lisp stopped with an error. Ours first, then any library that still depends on the classic: SBCL, CCL, CMUCL, CLISP, ABCL and Clasp stopped, and **on ECL the classic replaced our functions without an error or a warning.** LispWorks stopped too with the classic first. With ours first, the classic's files loaded by hand took our place there; the way through ASDF wasn't run. So one library that hasn't migrated would block every one that has. Colin chose the opt-in design.
 
 The two differ in one line of the package definition and in the second system, so going from the opt-in design to the permanent one later is easy. The other direction would break code.
 
@@ -182,8 +193,8 @@ MIT for what is written here. SERIES's test file keeps M.I.T.'s own notice, in t
 | It needs time for the community to migrate, without overwriting anything | Colin | Agreed, and it decided the design. With a permanent nickname, ECL would have let the classic overwrite this library |
 | Package nicknames alone make it a drop-in replacement | Colin, implied | Partly: code that depends on the system `series` still loads the classic, unless ASDF is told otherwise. That is the switch's third step |
 | Registering `series` as preloaded is enough | Claude, earlier in the chat | Corrected: it has to be immutable, with a version |
-| Nothing is overwritten when both meet | Claude, earlier in the chat, from SBCL | Corrected: ECL overwrites, and so do SBCL, CCL and CMUCL when the classic's compiled code file is loaded by hand |
-| The switch can make ASDF compile again what depends on SERIES | Colin | Verified on seven Lisps, within the limits above |
+| Nothing is overwritten when both meet | Claude, earlier in the chat, from SBCL | Corrected: when the classic's files are loaded by hand, LispWorks loses our package, ECL overwrites it, and SBCL, CCL and CMUCL overwrite it if the code file was compiled |
+| The switch can make ASDF compile again what depends on SERIES | Colin | Verified on eight Lisps, within the limits above |
 | Forcing it is the way to do that | Colin | Partly: a forced compile breaks the next image that uses the classic. Separate files do the same without that |
 | The three libraries in Quicklisp use exported names only | Claude, in the survey | Corrected: folio2 also uses an internal class and has a file in the package `series` |
 | The original has to leave Quicklisp | Claude, in the first version | Corrected: only for a system that is itself named `series` |
@@ -213,12 +224,12 @@ No maintained or modernized replacement for SERIES turned up. rtoy/cl-series and
 
 ## Uncertainties
 
-- **LispWorks and Allegro weren't tried.** A script for the same cases on LispWorks is ready.
+- **Allegro wasn't tried.**
+- **LispWorks was run once,** on Windows, with stand-ins. SERIES's own suite and the libraries that use it haven't run there with the switch.
 - **The trial used stand-ins.** For the load orders, a package with SERIES's exported names and two functions that say who answers. For SERIES's suite and the compiled files, my changed copy of SERIES in SBCL. The kernel isn't written.
 - **periods-series was loaded and not tested,** since it has no tests. The tests of folio2 and generalized-reference ran in SBCL only.
-- **ASDF's behaviour in LispWorks** wasn't tried for the separate files. The LispWorks script doesn't cover them yet.
 - **Quicklisp's build code** was read in its public copy, last changed in 2021. I can't tell whether the build uses exactly that today.
-- **All runs were on Linux.**
+- **Only LispWorks was tried on Windows.** The other runs were on Linux.
 
 ## Sources
 
@@ -228,4 +239,5 @@ No maintained or modernized replacement for SERIES turned up. rtoy/cl-series and
 - The request to move Screamer: https://github.com/quicklisp/quicklisp-projects/issues/2455
 - SERIES 2.2.11, Quicklisp release series-20131111-git, and its test suite
 - ASDF's source, read in version 3.3.7
+- The LispWorks 8.1 manual, `*handle-existing-defpackage*` and `*packages-for-warn-on-redefinition*`: https://www.lispworks.com/documentation/lw81/lw/lw-hcl-96.htm and https://www.lispworks.com/documentation/lw81/lw/lw-hcl-113.htm
 - The Quicklisp releases of generalized-reference (2026-12-26), folio2 (2019-10-07) and periods (2026-01-01), searched for their uses of SERIES and loaded

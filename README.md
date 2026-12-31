@@ -41,8 +41,9 @@ because that decides for the whole image.
 ## Both libraries in one Lisp image
 
 These are results of a trial with the real SERIES 2.2.11 and a stand-in for
-this library, on Linux, in SBCL 2.7.0, CCL 1.14, ECL 21.2.1, CMUCL 21f, CLISP
-2.49.93+, ABCL 1.10.0 and Clasp 3.0.1-432. LispWorks and Allegro are pending.
+this library, in LispWorks 8.1.2 on Windows, and on Linux in SBCL 2.7.0, CCL
+1.14, ECL 21.2.1, CMUCL 21f, CLISP 2.49.93+, ABCL 1.10.0 and Clasp 3.0.1-432.
+Allegro is pending.
 
 | What is loaded, in this order | Result |
 |---|---|
@@ -52,15 +53,17 @@ this library, on Linux, in SBCL 2.7.0, CCL 1.14, ECL 21.2.1, CMUCL 21f, CLISP
 | The switch, then anything that asks for the system `series` | It gets this library, and the classic isn't loaded |
 | The switch, then the classic's files by hand | Undefined. **Don't do this:** see below |
 
-The results were the same on all seven, except that the classic doesn't
+The results were the same on all eight, except that the classic doesn't
 compile on Clasp at all.
 
-**Loading the classic's files by hand** after the switch goes round ASDF. ECL
-then overwrites this library's functions with the classic's, without an error
-or a warning. SBCL, CCL and CMUCL stop at the classic's package file, but
-loading its compiled code file after that overwrites the functions too. CLISP
-stops, and takes the nicknames away from this package. ABCL and Clasp change
-the package before they stop.
+**Never load the classic's files by hand after the switch.** That goes round
+ASDF. On LispWorks nothing stops it, and the package `cl-modern-series` is gone
+afterwards: the name `series` belongs to the classic, and code that names
+`cl-modern-series` can no longer be read. ECL overwrites this library's
+functions with the classic's, without an error or a warning. SBCL, CCL and
+CMUCL stop at the classic's package file, but loading its compiled code file
+after that overwrites the functions too. CLISP stops, and takes the nicknames
+away from this package. ABCL and Clasp change the package before they stop.
 
 **Compiled files are kept apart.** Code that was compiled with one SERIES can't
 be used with the other. So the switch gives everything that depends on SERIES
@@ -68,7 +71,7 @@ a second folder for its compiled files. Each set is compiled once, and images
 with and without the switch can share one ASDF cache. This doesn't cover a
 system that uses SERIES without declaring it, files loaded without ASDF, or a
 finished executable or image, which has to be deleted before it is made again
-with the other SERIES. The trial of this was on the same seven Lisps.
+with the other SERIES. The trial of this was on the same eight Lisps.
 
 ## About this library
 
