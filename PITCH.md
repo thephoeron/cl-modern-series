@@ -1,18 +1,18 @@
 # Pitch: CL-MODERN-SERIES — a "drop-in replacement" for SERIES that can sit beside it, on the modernized kernel
 
-Date: 2026-12-31, revised the same day · Status: **approved by Colin on 2026-12-31, with his name for it and with the nickname `series` as an opt-in; pitch only, no code yet; survey done: no maintained replacement for SERIES was found; its own small library, not a fold-in**
+Date: 2026-12-31, revised twice the same day · Status: **approved by Colin on 2026-12-31, with his name for it and with the nickname `series` as an opt-in; pitch only, no code yet; survey done: no maintained replacement for SERIES was found; its own small library, not a fold-in**
 Author: Claude (generated on request) · Orchestrator: "the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com>
 
 ## In short
 
 - **What:** SERIES's interface on the modernized kernel, as the package `cl-modern-series`, nicknamed `modern-series`. It loads beside the classic SERIES.
-- **The switch:** a second system, `cl-modern-series/series`, gives the package the nickname `series` and tells ASDF that the system `series` is already there. An application loads it first, and all its old code runs on the new library without an edit.
+- **The switch:** a second system, `cl-modern-series/series`, gives the package the nickname `series` and tells ASDF that the system `series` is already there. An application loads it first, and all its old code runs on the new library without an edit. ASDF compiles that code again by itself, into files of its own.
 - **In Quicklisp beside the classic:** it defines no system file named `series`, so nothing has to be removed, and people can move in their own time.
 - **It works in a trial:** through the switch, all 567 of SERIES's own tests pass in SBCL, and the 477 loops they generate are the same as the original's. The switch and both load orders were tried on seven Lisps.
 
 ## How this idea was chosen
 
-It was part of CL-POWER-SERIES. When Colin approved that pitch he asked for the replacement to be a library of its own. The first version of this pitch had a real system named `series`, which couldn't enter Quicklisp before the classic left. Colin preferred one that can be added beside the classic, so that the community can migrate without pressure and nobody's code is overwritten. He named it, and asked that the documents say plainly what happens when both are in one image. Between two designs for the nickname he chose the opt-in one.
+It was part of CL-POWER-SERIES. When Colin approved that pitch he asked for the replacement to be a library of its own. The first version of this pitch had a real system named `series`, which couldn't enter Quicklisp before the classic left. Colin preferred one that can be added beside the classic, so that the community can migrate without pressure and nobody's code is overwritten. He named it, and asked that the documents say plainly what happens when both are in one image. Between two designs for the nickname he chose the opt-in one. He then asked whether the switch could make ASDF compile everything that depends on SERIES again. It can, and that is now part of the design.
 
 ## The design
 
@@ -30,16 +30,19 @@ No algebra is loaded by either.
 ### 2. The package
 
 - **Exports:** the names that SERIES 2.2.11 exports, and only those. Each is the kernel's own symbol. The kernel's new names, such as `feedback`, are reached through `series-kernel`. Otherwise old code that uses the whole package could meet new names that collide with its own.
-- **Internal names:** the ones from `series-kernel/compatibility`, so that `series::install` works after the switch. The trial needed 22, most of them only for SERIES's own tests.
+- **Internal names:** the ones from `series-kernel/compatibility`, so that `series::install` works after the switch. The trial needed 23, most of them only for SERIES's own tests. folio2 needs one, the class `foundation-series`.
+- **It uses `common-lisp`,** as the classic package does, because folio2 has a file that is written inside the package `series`.
 - **The visible difference:** a symbol's home is `series-kernel`, so it prints as `series-kernel:scan`.
 
 ### 3. The switch
 
-Loading `cl-modern-series/series` does three things:
+Loading `cl-modern-series/series` does five things:
 
 1. **It checks.** If a package `series` exists and isn't ours, it signals an error that says to start a new image. It changes nothing.
 2. **It adds the nickname** with `rename-package`, giving the package its own name again and one nickname more. The standard doesn't say outright that a package may be renamed to the name it has. It worked on all seven Lisps.
 3. **It registers the system** `series` as immutable, at version 2.2.11, so that neither ASDF nor Quicklisp loads the classic afterwards.
+4. **It keeps compiled files apart.** Whatever depends on `series`, directly or through other systems, is compiled into a folder of its own.
+5. **It guards against coming too late.** If ASDF's current plan already has the classic in it, the classic isn't loaded, and an error says what to change.
 
 The third step has to be exactly that. In the trial, registering the system as merely preloaded didn't help: Quicklisp loaded the classic all the same. Without a version, a system that asks for `series` 2.2.11 or later stopped.
 
@@ -71,7 +74,7 @@ The standard leaves this open: when a package definition is at variance with the
 
 ### Compiled files
 
-This is the trap that people will meet. A library compiled against one SERIES and loaded with the other stops as soon as it needs an internal function, and ASDF doesn't compile it again by itself. In SBCL:
+A library compiled against one SERIES can't be used with the other, and ASDF doesn't notice by itself. Without the fourth step, SBCL gives:
 
 | Compiled against | Then used with | Result |
 |---|---|---|
@@ -79,14 +82,42 @@ This is the trap that people will meet. A library compiled against one SERIES an
 | The switch | Classic | An error about the missing package `SERIES-KERNEL` |
 | Either | The same | Works |
 
-Compiling the library again cures it. But two applications on one machine that share Quicklisp's libraries, one with the switch and one without, would undo each other's work each time. So M2 settles how the switch keeps its compiled files apart. My proposal is a folder of its own in ASDF's cache for an image that has the switch, offered as a documented setting and never turned on silently.
+Forcing ASDF to compile the libraries again at each switch would cure one image and break the next one that uses the classic, because both share one cache. So the switch gives the dependents a second place instead: a folder `cl-modern-series` beside the usual compiled file. Each set is compiled once.
+
+**How.** The switch adds methods to ASDF's own generic functions:
+
+- `output-files`, for compiling and for bundles, moves the files of a system that depends on `series`.
+- `input-files`, for compiling, adds the switch's own compiled file. A new version of this library then compiles its dependents again. ASDF wouldn't do that otherwise, because it never looks behind an immutable system.
+- `perform` signals the error of the fifth step.
+
+ASDF has no smaller hook for this. Its output translations see a path and not the system that it belongs to, so they could only move everything.
+
+**The trial.** Images with and without the switch took turns on one cache, on the same seven Lisps, with ASDF 3.1.8.8 to 3.3.7.4. The dependents were stand-ins that name `series` in nine different ways: plainly, through another system, by version, by feature, weakly, in `:defsystem-depends-on`, in `:in-order-to`, as an uninterned symbol, and through a package-inferred system. All ran right in every image, and each set was compiled once. A tenth system, which has nothing to do with SERIES, was compiled once for both. Bundles stayed apart too. With 118 systems and 590 files, all of which had to be checked, a load that compiles nothing took 0.25 seconds in place of 0.07.
+
+**With real libraries,** in SBCL, on my changed copy of SERIES:
+
+| Library | Compiled apart, once | Result with the switch |
+|---|---|---|
+| periods-series | Yes | Loads. It has no tests |
+| folio2 | Yes | Loads, with the two additions to the package in part 2. Its tests need lift, which isn't in Quicklisp |
+| generalized-reference | Yes | 50 of its 54 tests pass. All 54 pass on the classic |
+
+The four failures have nothing to do with compiling. generalized-reference tells a series by its being a structure, and in the changed copy it is a standard object. My pick is to change generalized-reference, so that it asks for the class `foundation-series`. The other way is for the kernel to keep series objects as structures, on which generic functions can still specialize. That has to be settled before the kernel rewrites them, in M6 of CL-POWER-SERIES.
+
+**What it can't do:**
+
+- **It comes too late inside one plan.** An application whose definition lists the switch in `:depends-on` beside a library that uses SERIES gets the error of the fifth step, because ASDF plans the whole load first. Without that step, ECL and Clasp went on with the classic, without a word. The switch belongs in `:defsystem-depends-on`, which worked on all seven, or in a load of its own before.
+- **Uses that nobody declared.** A system that uses `series` without naming it, or anything that does, keeps one compiled file and breaks as before.
+- **Finished programs.** An executable or an image made by ASDF keeps its one place, and ASDF doesn't make it again after a change from one SERIES to the other. Delete it first.
+- **Files loaded without ASDF,** and libraries that come compiled in a folder that can't be written to. I didn't try the second.
+- **Another library that adds the same methods** to ASDF would replace ours, or be replaced.
 
 ## How people migrate
 
 **An application,** without touching the libraries it uses:
 
-1. Load `cl-modern-series/series` before anything else.
-2. Compile everything that uses SERIES once more.
+1. Load `cl-modern-series/series` before anything else, or name it in the application's `:defsystem-depends-on`. A place in `:depends-on` is too late.
+2. Nothing more. What uses SERIES is compiled again the first time.
 
 **A library,** when its author is ready:
 
@@ -132,7 +163,8 @@ The trial also met two faults of the classic: it doesn't compile on Clasp, for t
 - **Both load orders** and the switch, each case in an image of its own, on every Lisp in CI.
 - **The three libraries** that depend on SERIES in Quicklisp, on the classic and with the switch, with the same results expected.
 - **Exports:** exactly those of 2.2.11, no more and no fewer.
-- **Compiled files:** the trap above, and whatever M2 settles for it.
+- **Compiled files:** images with and without the switch in turn on one cache, with every way to name a dependency, bundles, and a new version of this library.
+- **The guard:** the switch in `:depends-on` and in `:defsystem-depends-on`.
 
 SERIES's suite comes with M.I.T.'s notice, which stays on it. The rest uses cl-falsify.
 
@@ -151,6 +183,9 @@ MIT for what is written here. SERIES's test file keeps M.I.T.'s own notice, in t
 | Package nicknames alone make it a drop-in replacement | Colin, implied | Partly: code that depends on the system `series` still loads the classic, unless ASDF is told otherwise. That is the switch's third step |
 | Registering `series` as preloaded is enough | Claude, earlier in the chat | Corrected: it has to be immutable, with a version |
 | Nothing is overwritten when both meet | Claude, earlier in the chat, from SBCL | Corrected: ECL overwrites, and so do SBCL, CCL and CMUCL when the classic's compiled code file is loaded by hand |
+| The switch can make ASDF compile again what depends on SERIES | Colin | Verified on seven Lisps, within the limits above |
+| Forcing it is the way to do that | Colin | Partly: a forced compile breaks the next image that uses the classic. Separate files do the same without that |
+| The three libraries in Quicklisp use exported names only | Claude, in the survey | Corrected: folio2 also uses an internal class and has a file in the package `series` |
 | The original has to leave Quicklisp | Claude, in the first version | Corrected: only for a system that is itself named `series` |
 
 ## Implementation plan
@@ -180,7 +215,8 @@ No maintained or modernized replacement for SERIES turned up. rtoy/cl-series and
 
 - **LispWorks and Allegro weren't tried.** A script for the same cases on LispWorks is ready.
 - **The trial used stand-ins.** For the load orders, a package with SERIES's exported names and two functions that say who answers. For SERIES's suite and the compiled files, my changed copy of SERIES in SBCL. The kernel isn't written.
-- **generalized-reference, folio2 and periods weren't run.** That is step M3.
+- **folio2 and periods-series were loaded and not tested.** generalized-reference's tests ran, in SBCL only.
+- **ASDF's behaviour in LispWorks** wasn't tried for the separate files. The LispWorks script doesn't cover them yet.
 - **Quicklisp's build code** was read in its public copy, last changed in 2021. I can't tell whether the build uses exactly that today.
 - **All runs were on Linux.**
 
@@ -191,4 +227,5 @@ No maintained or modernized replacement for SERIES turned up. rtoy/cl-series and
 - Quicklisp's blog, "Some problems when adding libraries to Quicklisp": http://blog.quicklisp.org/2015/01/some-problems-when-adding-libraries-to.html
 - The request to move Screamer: https://github.com/quicklisp/quicklisp-projects/issues/2455
 - SERIES 2.2.11, Quicklisp release series-20131111-git, and its test suite
-- The Quicklisp releases of generalized-reference (2026-12-26), folio2 (2019-10-07) and periods (2026-01-01), searched for their uses of SERIES
+- ASDF's source, read in version 3.3.7
+- The Quicklisp releases of generalized-reference (2026-12-26), folio2 (2019-10-07) and periods (2026-01-01), searched for their uses of SERIES and loaded

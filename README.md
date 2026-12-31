@@ -25,11 +25,13 @@ There are two systems:
   `modern-series`. It touches nothing that is named `series`.
 - **`cl-modern-series/series`** is the switch. It gives that package the
   nickname `series` as well, and tells ASDF that the system `series` is
-  already loaded.
+  already loaded. ASDF then compiles whatever depends on SERIES again, into
+  files of its own.
 
 **To move an application** without editing the libraries it uses: load
-`cl-modern-series/series` before anything else, and compile everything that
-uses SERIES once more.
+`cl-modern-series/series` before anything else, or name it in the
+application's `:defsystem-depends-on`. In `:depends-on` it comes too late, and
+an error says so.
 
 **To move a library:** depend on `cl-modern-series`, and write
 `modern-series:` where the code says `series:`. It then works beside the
@@ -60,10 +62,13 @@ loading its compiled code file after that overwrites the functions too. CLISP
 stops, and takes the nicknames away from this package. ABCL and Clasp change
 the package before they stop.
 
-**Compiled files don't carry over.** A library compiled with one SERIES has to
-be compiled again before it is used with the other, and ASDF doesn't notice
-that by itself. In SBCL such a file stops with an undefined function or a
-missing package.
+**Compiled files are kept apart.** Code that was compiled with one SERIES can't
+be used with the other. So the switch gives everything that depends on SERIES
+a second folder for its compiled files. Each set is compiled once, and images
+with and without the switch can share one ASDF cache. This doesn't cover a
+system that uses SERIES without declaring it, files loaded without ASDF, or a
+finished executable or image, which has to be deleted before it is made again
+with the other SERIES. The trial of this was on the same seven Lisps.
 
 ## About this library
 

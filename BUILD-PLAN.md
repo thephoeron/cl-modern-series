@@ -42,6 +42,8 @@ out of the description.
   `cl-modern-series/series`.
 - **Exports:** exactly those of SERIES 2.2.11.
 - **If the classic is loaded already,** the switch signals an error.
+- **Compiled files** of whatever depends on SERIES are kept apart by the switch,
+  automatically.
 - **No system file named `series`,** so the library can be in Quicklisp beside
   the classic.
 
@@ -52,9 +54,9 @@ out of the description.
 - Define the system `cl-modern-series`, which depends on
   `cl-power-series/kernel` only.
 - Define the package from the kernel's own symbols, with the nickname
-  `modern-series`.
+  `modern-series`. It uses `common-lisp`, as the classic package does.
 - Make the internal names from `series-kernel/compatibility` present and
-  unexported.
+  unexported, `foundation-series` among them.
 
 ### F1.2 Exports
 
@@ -82,31 +84,46 @@ out of the description.
 - Register the system `series` with ASDF as immutable, at version 2.2.11.
 - Make loading it twice harmless.
 
-### F2.2 Tests of the switch
+### F2.2 Compiled files kept apart
+
+- Find out whether a system depends on `series`, by every way that a system
+  definition can name it, visiting each system once.
+- Give those systems a folder of their own for compiled files and bundles, by
+  methods on ASDF's `output-files`.
+- Compile them again when this library changes, by a method on `input-files`.
+- Test with images of both kinds in turn on one cache, and count what is
+  compiled.
+- Measure the time it adds to a load that compiles nothing.
+- Document the limits: undeclared uses, finished programs, files loaded
+  without ASDF, and folders that can't be written to.
+
+### F2.3 The guard
+
+- Signal our own error when ASDF's current plan already has the classic in it,
+  before any of the classic is loaded.
+- Test the switch in `:depends-on`, where it is too late, and in
+  `:defsystem-depends-on`, where it works.
+
+### F2.4 Tests of the switch
 
 - Test it after the classic, before a system that depends on `series`, and
   before one that asks for version 2.2.11.
 - Record on each Lisp what happens when the classic's files are loaded by
   hand.
 
-### F2.3 SERIES's own suite
+### F2.5 SERIES's own suite
 
 - Bring in the suite, with M.I.T.'s notice in the file and beside `LICENSE`.
 - Run its 567 tests through the switch.
 - Compare the loops it generates with the original's.
-
-### F2.4 Compiled files
-
-- Test that a library compiled with the other SERIES stops, and what it says.
-- Settle how an image with the switch keeps its compiled files apart. The
-  proposal is a folder of its own in ASDF's cache, as a documented setting
-  that is never turned on silently.
 
 ## M3. Libraries that use SERIES
 
 ### F3.1 The three in Quicklisp
 
 - Run the tests of generalized-reference on the classic and with the switch.
+  It tells a series by its being a structure, which has to be settled there or
+  in the kernel before M6 of cl-power-series.
 - Run those of folio2 the same way.
 - Run those of periods the same way.
 

@@ -1,6 +1,6 @@
 # Novelty survey: CL-MODERN-SERIES
 
-Date: 2026-12-31, revised the same day · Written with the on-demand pitch, [PITCH.md](PITCH.md)
+Date: 2026-12-31, revised twice the same day · Written with the on-demand pitch, [PITCH.md](PITCH.md)
 Author: Claude (generated on request) · Orchestrator: "the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com>
 
 ## Summary
@@ -23,7 +23,7 @@ Transducer and generator libraries in the dists serve similar ends with their ow
 
 ## Who uses SERIES in Quicklisp
 
-By the system list of 2026-12-26: folio2 (three of its systems), generalized-reference and periods-series. I searched their release archives, checked against the index's MD5. All use exported names only. generalized-reference uses the whole package, and so does periods-series, so new exports could collide with their names.
+By the system list of 2026-12-26: folio2 (three of its systems), generalized-reference and periods-series. I searched their release archives, checked against the index's MD5. generalized-reference and periods-series use exported names only. folio2 also imports the internal class `foundation-series`, and one of its files is written inside the package `series`. An earlier version of this survey missed both. generalized-reference also relies on series being structures. generalized-reference uses the whole package, and so does periods-series, so new exports could collide with their names.
 
 ## Quicklisp and names
 
