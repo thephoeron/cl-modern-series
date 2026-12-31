@@ -99,7 +99,7 @@ ASDF has no smaller hook for this. Its output translations see a path and not th
 | Library | Compiled apart, once | Result with the switch |
 |---|---|---|
 | periods-series | Yes | Loads. It has no tests |
-| folio2 | Yes | Loads, with the two additions to the package in part 2. Its tests need lift, which isn't in Quicklisp |
+| folio2 | Yes | Loads, with the two additions to the package in part 2. All 109 tests of its three systems that use SERIES pass, as on the classic |
 | generalized-reference | Yes | 50 of its 54 tests pass. All 54 pass on the classic |
 
 The four failures have nothing to do with compiling. generalized-reference tells a series by its being a structure, and in the changed copy it is a standard object. My pick is to change generalized-reference, so that it asks for the class `foundation-series`. The other way is for the kernel to keep series objects as structures, on which generic functions can still specialize. That has to be settled before the kernel rewrites them, in M6 of CL-POWER-SERIES.
@@ -215,7 +215,7 @@ No maintained or modernized replacement for SERIES turned up. rtoy/cl-series and
 
 - **LispWorks and Allegro weren't tried.** A script for the same cases on LispWorks is ready.
 - **The trial used stand-ins.** For the load orders, a package with SERIES's exported names and two functions that say who answers. For SERIES's suite and the compiled files, my changed copy of SERIES in SBCL. The kernel isn't written.
-- **folio2 and periods-series were loaded and not tested.** generalized-reference's tests ran, in SBCL only.
+- **periods-series was loaded and not tested,** since it has no tests. The tests of folio2 and generalized-reference ran in SBCL only.
 - **ASDF's behaviour in LispWorks** wasn't tried for the separate files. The LispWorks script doesn't cover them yet.
 - **Quicklisp's build code** was read in its public copy, last changed in 2021. I can't tell whether the build uses exactly that today.
 - **All runs were on Linux.**
